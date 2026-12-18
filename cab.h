@@ -6,6 +6,6 @@ struct options {
     int little, c51, accident, fly;
 };
 
-int drive(struct options options);
+int drive(struct options options, const int *classic_x);
 
 #endif

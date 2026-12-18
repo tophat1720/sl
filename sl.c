@@ -98,7 +98,8 @@ int main(int argc, char *argv[])
         if (!strcmp(argv[i], "--")) break;
         if (!strcmp(argv[i], "--help")) {
             puts("Usage: sl [-alFce] [-iXWL]   or   lll [-iXW]\n"
-                 "  -i   Drive until q. Press ? for keys.\n"
+                 "  Press i during sl to drive, or use -i to start in the cab.\n"
+                 "  In the cab, press ? for keys or q to quit.\n"
                  "  -X   North Pole Express    -W   Wrong way\n"
                  "  -L   Extra-long train (lll)\n"
                  "  -a   Panic   -l   Little   -F   Fly   -c   C51   -e   Allow Ctrl+C");
@@ -110,20 +111,27 @@ int main(int argc, char *argv[])
     }
     const char *name = strrchr(argv[0], '/');
     if (!strcmp(name ? name + 1 : argv[0], "lll")) cab.extra_long = 1;
-    if (cab.interactive || cab.winter || cab.wrong_way || cab.extra_long) {
-        cab.little = LOGO;
-        cab.c51 = C51;
-        cab.accident = ACCIDENT;
-        cab.fly = FLY;
-        return drive(cab);
+    cab.little = LOGO;
+    cab.c51 = C51;
+    cab.accident = ACCIDENT;
+    cab.fly = FLY;
+    int special = cab.interactive || cab.winter || cab.wrong_way || cab.extra_long;
+    int terminal = isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
+    if (special && !terminal) {
+        fputs("sl needs an interactive terminal.\n", stderr);
+        return 1;
     }
+
+    /* Keep a single curses session when moving from the classic pass to the cab. */
     initscr();
-    if (!interruptible) signal(SIGINT, SIG_IGN);
+    cbreak();
     noecho();
     curs_set(0);
-    nodelay(stdscr, TRUE);
     leaveok(stdscr, TRUE);
     scrollok(stdscr, FALSE);
+    if (special) return drive(cab, NULL);
+    if (!interruptible) signal(SIGINT, SIG_IGN);
+    nodelay(stdscr, TRUE);
 
     for (x = COLS - 1; ; --x) {
         if (LOGO == 1) {
@@ -135,9 +143,12 @@ int main(int argc, char *argv[])
         else {
             if (add_D51(x) == ERR) break;
         }
-        getch();
         refresh();
-        usleep(40000);
+        napms(40);
+        if (terminal && getch() == 'i') {
+            cab.interactive = 1;
+            return drive(cab, &x);
+        }
     }
     mvcur(0, COLS - 1, LINES - 1, 0);
     endwin();

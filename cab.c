@@ -485,6 +485,9 @@ static int key(int k)
     if (k == '?' || k == 'h') r.help = !r.help;
     if (r.help) return 1;
     switch (k) {
+    case 'i':
+        if (!r.opt.extra_long) r.opt.interactive = 1;
+        break;
     case 'p': r.paused = !r.paused; break;
     case 'r': case KEY_LEFT: case KEY_RIGHT:
         r.direction = k == 'r' ? -r.direction : (k == KEY_LEFT ? -1 : 1);
@@ -541,7 +544,9 @@ static int advance(void)
     if (following() && !r.pending) {
         int margin = clamp((COLS - length())/5, 0, 12);
         int limit = COLS - length() - margin;
-        r.x = clamp(next, margin, limit > margin ? limit : margin);
+        /* Ease into camera follow if the train is partly off screen. */
+        int target = clamp(next, margin, limit > margin ? limit : margin);
+        r.x += clamp(target - r.x, -3, 3);
         r.scroll += r.x - next;
     } else {
         r.x = next;
@@ -554,35 +559,32 @@ static int advance(void)
     return 1;
 }
 
-int drive(struct options options)
+int drive(struct options options, const int *classic_x)
 {
-    if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) {
-        fputs("sl needs an interactive terminal.\n", stderr);
-        return 1;
-    }
-    initscr();
     struct sigaction sa = {0};
     sa.sa_handler = stop;
     sigemptyset(&sa.sa_mask);
     sigaction(SIGINT, &sa, NULL);
     sigaction(SIGTERM, &sa, NULL);
     sigaction(SIGHUP, &sa, NULL);
-    cbreak();
-    noecho();
     keypad(stdscr, TRUE);
     nodelay(stdscr, TRUE);
-    curs_set(0);
-    leaveok(stdscr, TRUE);
     palette();
 
     r.opt = options;
     r.paint = options.winter;
     r.preferred = options.little ? LITTLE : FULL;
     r.size = r.preferred < fit() ? fit() : r.preferred;
-    r.gear = options.extra_long ? 5 : 3;
+    r.gear = options.extra_long ? 4 : 3;
     r.direction = -1;
     r.pending = options.wrong_way;
     r.x = following() && !r.pending ? home() : COLS-1;
+    if (classic_x) {
+        /* Carry over position and wheel phase, even late in a pass. */
+        r.x = clamp(*classic_x, 1-engine(), COLS-1);
+        r.distance = *classic_x + (options.little ? LOGOLENGTH :
+                                   options.c51 ? C51LENGTH : D51LENGTH);
+    }
     do {
         int k;
         while (!stopped && (k = getch()) != ERR)

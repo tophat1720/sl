@@ -1,6 +1,6 @@
 # sl — New Hope edition
 
-Mistyped `ls`? The original steam locomotive still goes by. Add `-i` to drive it yourself.
+Mistyped `ls`? Press **i** as the locomotive passes to take the controls, or let it finish the trip.
 
 ## Run it on Ubuntu
 
@@ -9,22 +9,22 @@ From this checkout, build and try the train without changing your shell.
 ```bash
 sudo apt install build-essential libncurses-dev
 make
-./sl -i
+./sl
 ```
 
-Press **Space** to jump, **x** to crash, and **q** to get back to your shell.
+Once you press **i**, use **Space** to jump, **x** to crash, and **q** to get back to your shell.
 The train automatically gets back on the rails after a crash. Add `-X` for snow.
 
 | Command | What happens |
 | --- | --- |
-| `./sl` | The classic one-way trip |
-| `./sl -i` | Stay at the controls until you quit |
+| `./sl` | The classic trip. Press **i** to take over mid-run |
+| `./sl -i` | Start at the controls and drive until you quit |
 | `./sl -X` | Take the North Pole Express through New Hope |
 | `./sl -W` | The engineer takes a second look at your command |
-| `./lll` or `./sl -L` | An extra-long train for people who usually type `ll` |
+| `./lll` or `./sl -L` | A slower, extra-long train for people who usually type `ll` |
 | `./lll -iX` | Keep the long train coming through the snow |
 
-Each special trip accepts keys while it's on screen. Add `-i` to any of them for a continuous ride.
+The extra-long train keeps its single pass even if you press **i**. Add `-i` on the command line for a continuous ride.
 The classic flags still work, including `-l` for little, `-c` for the C51, `-a` for panic, `-F` for flight, and `-e` to enable Ctrl+C on the classic run.
 
 ## Controls
@@ -68,6 +68,7 @@ The links leave `ls`, your `ll` alias, and your shell startup files alone.
 ## Development
 
 Run `make test` with Python 3 on Linux to exercise both commands in pseudoterminals.
+Run `python3 test_pty.py --full` to check automatic exits as well.
 The interactive scene lives in `cab.c` and reuses the train art in `sl.h`.
 The classic animation lives in `sl.c`.
 
