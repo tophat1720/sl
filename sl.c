@@ -41,7 +41,10 @@
 #include <curses.h>
 #include <signal.h>
 #include <unistd.h>
+#include <stdio.h>
+#include <string.h>
 #include "sl.h"
+#include "cab.h"
 
 void add_smoke(int y, int x);
 void add_man(int y, int x);
@@ -51,6 +54,8 @@ int add_sl(int x);
 void option(char *str);
 int my_mvaddstr(int y, int x, char *str);
 
+static struct options cab;
+static int interruptible;
 int ACCIDENT  = 0;
 int LOGO      = 0;
 int FLY       = 0;
@@ -75,6 +80,11 @@ void option(char *str)
             case 'F': FLY      = 1; break;
             case 'l': LOGO     = 1; break;
             case 'c': C51      = 1; break;
+            case 'e': interruptible = 1; break;
+            case 'i': cab.interactive = 1; break;
+            case 'X': cab.winter = 1; break;
+            case 'W': cab.wrong_way = 1; break;
+            case 'L': cab.extra_long = 1; break;
             default:                break;
         }
     }
@@ -85,12 +95,30 @@ int main(int argc, char *argv[])
     int x, i;
 
     for (i = 1; i < argc; ++i) {
-        if (*argv[i] == '-') {
+        if (!strcmp(argv[i], "--")) break;
+        if (!strcmp(argv[i], "--help")) {
+            puts("Usage: sl [-alFce] [-iXWL]   or   lll [-iXW]\n"
+                 "  -i   Drive until q. Press ? for keys.\n"
+                 "  -X   North Pole Express    -W   Wrong way\n"
+                 "  -L   Extra-long train (lll)\n"
+                 "  -a   Panic   -l   Little   -F   Fly   -c   C51   -e   Allow Ctrl+C");
+            return 0;
+        }
+        if (argv[i][0] == '-' && argv[i][1] != '-') {
             option(argv[i] + 1);
         }
     }
+    const char *name = strrchr(argv[0], '/');
+    if (!strcmp(name ? name + 1 : argv[0], "lll")) cab.extra_long = 1;
+    if (cab.interactive || cab.winter || cab.wrong_way || cab.extra_long) {
+        cab.little = LOGO;
+        cab.c51 = C51;
+        cab.accident = ACCIDENT;
+        cab.fly = FLY;
+        return drive(cab);
+    }
     initscr();
-    signal(SIGINT, SIG_IGN);
+    if (!interruptible) signal(SIGINT, SIG_IGN);
     noecho();
     curs_set(0);
     nodelay(stdscr, TRUE);

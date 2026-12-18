@@ -9,12 +9,22 @@
 CC=gcc
 CFLAGS=-O -Wall
 
-all: sl
+LDLIBS ?= -lncurses
 
-sl: sl.c sl.h
-	$(CC) $(CFLAGS) -o sl sl.c -lncurses
+.PHONY: all clean distclean test
+all: sl lll
+
+sl: sl.c sl.h cab.c cab.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o sl sl.c cab.c $(LDLIBS)
+
+lll: | sl
+	ln -s sl lll
+
+test: all
+	python3 test_pty.py
 
 clean:
 	rm -f sl
+	if test -L lll && test "$$(readlink lll)" = sl; then rm lll; fi
 
 distclean: clean
